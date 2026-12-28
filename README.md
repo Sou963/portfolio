@@ -21,6 +21,10 @@ Static portfolio site (HTML/CSS/JS) with a Node.js backend and MongoDB.
    - `/backend/login.html` — login (posts to `POST /api/login`, redirects to `show.html`)
    - `/backend/show.html` — admin table (reads `GET /api/contacts`)
 
+## Deploy to Vercel
+
+Vercel detects the Express app from the root `index.js` entry point and serves frontend files from `public/`. Add `MONGODB_URI` in the Vercel project's Environment Variables before deploying; `.env` is for local development and is not committed.
+
 MongoDB collections used by the API:
 
 - `contacts` — documents from the home page contact form (`name`, `email`, `number`, `address`)

@@ -7,6 +7,8 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const app = express();
 const PORT = process.env.PORT || 3000;
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017';
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+let mongoConnectionPromise;
 
 // ---------- Models ----------
 const ContactSchema = new mongoose.Schema({
@@ -33,9 +35,27 @@ const User = mongoose.model('User', UserSchema);
 
 app.use(express.json({ limit: '10kb' }));
 
-// Serve static frontend files (root pages) and backend pages/css
-app.use(express.static(path.join(__dirname, '..')));
-app.use('/backend', express.static(__dirname));
+async function ensureMongoConnection() {
+  if (mongoose.connection.readyState === 1) return;
+  if (!mongoConnectionPromise) {
+    mongoConnectionPromise = mongoose.connect(MONGODB_URI);
+  }
+  try {
+    await mongoConnectionPromise;
+  } finally {
+    mongoConnectionPromise = null;
+  }
+}
+
+app.use('/api', async (req, res, next) => {
+  try {
+    await ensureMongoConnection();
+    next();
+  } catch (err) {
+    console.error('MongoDB connection failed:', err.message);
+    return res.status(503).json({ success: false, error: 'Database unavailable. Please try again.' });
+  }
+});
 
 // ---------- POST /api/contact  (index.html contact form) ----------
 app.post('/api/contact', async (req, res) => {
@@ -102,9 +122,11 @@ app.get('/api/contacts', async (req, res) => {
   }
 });
 
+app.use(express.static(PUBLIC_DIR));
+
 async function startServer() {
   try {
-    await mongoose.connect(MONGODB_URI);
+    await ensureMongoConnection();
     console.log('MongoDB connected');
     app.listen(PORT, () => {
       console.log('Server running on port ' + PORT);
@@ -115,4 +137,8 @@ async function startServer() {
   }
 }
 
-startServer();
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = app;
