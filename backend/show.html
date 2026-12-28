@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Page</title>
+    <link rel="stylesheet" href="show.css">
+</head>
+
+<body>
+    <h2 class="a-text">Admin Page</h2>
+    <table id="contactsTable">
+        <tr><th>ID</th><th>Name</th><th>Email</th><th>Number</th><th>Address</th></tr>
+    </table>
+    <script>
+    fetch('/api/contacts')
+      .then(function (r) {
+        if (!r.ok) throw new Error('Unable to load contacts.');
+        return r.json();
+      })
+      .then(function (rows) {
+        var table = document.getElementById('contactsTable');
+        rows.forEach(function (row) {
+          var tr = document.createElement('tr');
+          [row.id, row.Name, row.Email, row.Number, row.Address].forEach(function (cell) {
+            var td = document.createElement('td');
+            td.textContent = (cell === undefined || cell === null) ? '' : cell;
+            tr.appendChild(td);
+          });
+          table.appendChild(tr);
+        });
+      })
+      .catch(function (error) {
+        console.error('Failed to load contacts:', error);
+        var row = document.createElement('tr');
+        var cell = document.createElement('td');
+        cell.colSpan = 5;
+        cell.textContent = 'Unable to load contacts. Please try again later.';
+        row.appendChild(cell);
+        document.getElementById('contactsTable').appendChild(row);
+      });
+    </script>
+</body>
+
+</html>

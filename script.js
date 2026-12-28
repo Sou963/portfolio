@@ -46,11 +46,18 @@ const navLinks = document.getElementById("navLinks");
 
 navToggle?.addEventListener("click", () => {
   navLinks.classList.toggle("open");
+  navToggle.setAttribute(
+    "aria-expanded",
+    navLinks.classList.contains("open") ? "true" : "false"
+  );
 });
 
 // Close nav on link click (mobile)
 navLinks?.querySelectorAll(".nav-link").forEach((link) => {
-  link.addEventListener("click", () => navLinks.classList.remove("open"));
+  link.addEventListener("click", () => {
+    navLinks.classList.remove("open");
+    navToggle?.setAttribute("aria-expanded", "false");
+  });
 });
 
 // ================================
@@ -78,11 +85,7 @@ themeToggle?.addEventListener("click", () => {
 // TYPED TEXT
 // ================================
 const phrases = [
-  "Web Developer",
-  "App Developer",
-  "React Specialist",
-  "Flutter Developer",
-  "Full Stack Builder",
+  "Full Stack Developer",
 ];
 
 let phraseIdx = 0;
@@ -158,3 +161,36 @@ window.addEventListener("scroll", () => {
     }
   });
 });
+
+// ================================
+// CONTACT FORM (Node.js backend)
+// ================================
+const contactForm = document.getElementById("contactForm");
+const contactAlert = document.getElementById("contactAlert");
+
+if (contactForm && contactAlert) {
+  contactForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const formData = new FormData(contactForm);
+    const data = {
+      name: formData.get("Name"),
+      email: formData.get("Email"),
+      number: formData.get("Number"),
+      address: formData.get("Address"),
+    };
+    fetch("/api/contact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+      .then((r) => r.json())
+      .then((res) => {
+        contactAlert.className = "form-msg " + (res.success ? "success" : "error");
+        contactAlert.textContent = res.message || res.error || (res.success ? "Message sent!" : "Submission failed.");
+      })
+      .catch(() => {
+        contactAlert.className = "form-msg error";
+        contactAlert.textContent = "Submission failed. Please try again.";
+      });
+  });
+}

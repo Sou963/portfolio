@@ -11,30 +11,7 @@
   <link rel="stylesheet" href="login.css">
 </head>
 
-<?php
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['Username']) && isset($_POST['Password'])) {
-  $Username = $_POST['Username'];
-  $Password = $_POST['Password'];
 
-  $connection = new mysqli('sql104', 'if0_39606568', 'lOMmyvfzCCqF', 'if0_39606568_portfolio_s');
-  if ($connection->connect_error) {
-    die("<div class='alert alert-danger text-center w-100'>Connection failed: " . $connection->connect_error . "</div>");
-  }
-
-  $query = "SELECT * FROM login WHERE Username = '$Username' AND Password = '$Password'";
-  $result = mysqli_query($connection, $query);
-  $mysql_match = mysqli_num_rows($result);
-
-  if ($mysql_match) {
-    header('Location: show.php');
-    exit;
-  } else {
-    echo "<div class='alert alert-danger text-center w-100'>Login failed</div>";
-  }
-
-  $connection->close();
-}
-?>
 
 <body class="bg-black d-flex justify-content-center align-items-center vh-100">
 
@@ -43,8 +20,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['Username']) && isset(
       <div class="col-md-5 bg-white p-4 rounded shadow">
 
         <h2 class="text-center mb-4">Login Page</h2>
+        <div id="loginError" class="alert alert-danger text-center w-100" style="display:none"></div>
 
-        <form action="login.php" method="post">
+        <form id="loginForm">
           <div class="mb-3">
             <input type="text" name="Username" class="form-control" placeholder="Username" required />
           </div>
@@ -60,6 +38,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['Username']) && isset(
     </div>
   </div>
 
+
+<script>
+(function () {
+  var form = document.getElementById('loginForm');
+  var err = document.getElementById('loginError');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var data = {};
+    new FormData(form).forEach(function (v, k) { data[k] = v; });
+    fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res.success) {
+          window.location.href = 'show.html';
+        } else {
+          err.textContent = res.error || 'Login failed';
+          err.style.display = 'block';
+        }
+      })
+      .catch(function () {
+        err.textContent = 'Login failed';
+        err.style.display = 'block';
+      });
+  });
+})();
+</script>
 </body>
 
 </html>

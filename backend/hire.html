@@ -382,50 +382,13 @@
 
 <body>
 
-  <?php
-  $successMsg = $errorMsg = $warnMsg = '';
-
-  if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $Name    = trim($_POST['Name']    ?? '');
-    $Email   = trim($_POST['Email']   ?? '');
-    $Number  = trim($_POST['Number']  ?? '');
-    $Address = trim($_POST['Address'] ?? '');
-
-    if ($Name && $Email && $Number && $Address) {
-      $host   = 'sql312.infinityfree.com';       // change to 'sql204' on live server
-      $user   = 'if0_42120550';            // change to 'if0_39606568' on live server
-      $pass   = 'PbUuzIa3S1';                // change to 'lOMmyvfzCCqF' on live server
-      $dbname = 'if0_42120550_portfolio';     // change to 'if0_39606568_portfolio_s' on live server
-
-      $connection = new mysqli($host, $user, $pass, $dbname);
-
-      if ($connection->connect_error) {
-        $errorMsg = "Connection failed: " . $connection->connect_error;
-      } else {
-        $stmt = $connection->prepare(
-          "INSERT INTO souravp (Name, Email, Number, Address) VALUES (?, ?, ?, ?)"
-        );
-        $stmt->bind_param("ssss", $Name, $Email, $Number, $Address);
-        if ($stmt->execute()) {
-          $successMsg = "Your message was sent! I'll get back to you soon.";
-        } else {
-          $errorMsg = "Submission failed: " . $stmt->error;
-        }
-        $stmt->close();
-        $connection->close();
-      }
-    } else {
-      $warnMsg = "Please fill in all fields before submitting.";
-    }
-  }
-  ?>
 
   <div class="page-wrap">
 
     <!-- LEFT -->
     <div class="left-panel">
       <div class="panel-top">
-        <a href="../index.php" class="back-link">
+        <a href="../index.html" class="back-link">
           <i class="fa-solid fa-arrow-left fa-xs"></i> Back to Portfolio
         </a>
         <div class="panel-badge">
@@ -468,26 +431,9 @@
       <h3 class="form-heading">Get in Touch</h3>
       <p class="form-sub">All fields are required.</p>
 
-      <?php if ($successMsg): ?>
-        <div class="sb-alert success">
-          <i class="fa-solid fa-circle-check"></i>
-          <?= htmlspecialchars($successMsg) ?>
-        </div>
-      <?php endif; ?>
-      <?php if ($errorMsg): ?>
-        <div class="sb-alert error">
-          <i class="fa-solid fa-circle-exclamation"></i>
-          <?= htmlspecialchars($errorMsg) ?>
-        </div>
-      <?php endif; ?>
-      <?php if ($warnMsg): ?>
-        <div class="sb-alert warning">
-          <i class="fa-solid fa-triangle-exclamation"></i>
-          <?= htmlspecialchars($warnMsg) ?>
-        </div>
-      <?php endif; ?>
+      <div id="hireAlert" class="sb-alert"></div>
 
-      <form action="hire.php" method="post" novalidate>
+      <form id="hireForm" novalidate>
         <div class="field-row">
           <div class="field">
             <label for="name">Your Name</label>
@@ -514,12 +460,45 @@
       </form>
 
       <p class="form-note">
-        By submitting you agree to be contacted. <a href="../index.php#Contact">Privacy</a>
+        By submitting you agree to be contacted. <a href="../index.html#Contact">Privacy</a>
       </p>
     </div>
 
   </div>
 
+
+<script>
+(function () {
+  var form = document.getElementById('hireForm');
+  var alertBox = document.getElementById('hireAlert');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var data = {};
+    new FormData(form).forEach(function (v, k) { data[k] = v; });
+    fetch('/api/hire', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res.success) {
+          alertBox.className = 'sb-alert success';
+          alertBox.innerHTML = '<i class="fa-solid fa-circle-check"></i> ' + res.message;
+        } else if (res.error) {
+          alertBox.className = 'sb-alert error';
+          alertBox.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> ' + res.error;
+        } else if (res.warning) {
+          alertBox.className = 'sb-alert warning';
+          alertBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> ' + res.warning;
+        } else {
+          alertBox.className = 'sb-alert';
+          alertBox.innerHTML = '';
+        }
+      })
+      .catch(function () {
+        alertBox.className = 'sb-alert error';
+        alertBox.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Submission failed. Please try again.';
+      });
+  });
+})();
+</script>
 </body>
 
 </html>
